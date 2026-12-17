@@ -1,3 +1,4 @@
+const CACHE_NAME = 'aksat-pwa-v2';
 const ASSETS_TO_CACHE = [
   './admin.html',
   './manifest.json'
@@ -20,7 +21,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || event.request.url.includes('firebaseio.com')) return;
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http') || event.request.url.includes('firebaseio.com')) return;
 
   event.respondWith(
     fetch(event.request)
@@ -29,6 +30,6 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
         return networkRes;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request).then(r => r || new Response('', { status: 503 })))
   );
 });

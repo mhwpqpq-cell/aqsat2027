@@ -1,17 +1,17 @@
 {
   "name": "نظام إدارة الأقساط والمبيعات",
   "short_name": "نظام الأقساط",
-"start_url": "./admin.html",
+  "start_url": "./admin.html",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f766e",
   "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f766e'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='260' fill='white'>💼</text></svg>",
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='512' height='512' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f766e'/><text x='256' y='285' font-family='Tahoma,Arial' font-size='140' font-weight='bold' fill='white' text-anchor='middle'>أقساط</text></svg>",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
