@@ -1,35 +1,40 @@
-const CACHE_NAME = 'aksat-pwa-v2';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'aksat-auto-update-cache';
+const ASSETS = [
+  './',
   './admin.html',
-  './manifest.json'
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
+// تثبيت الملفات الأساسية وتفعيل التحديث فوراً دون انتظار
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS_TO_CACHE))
-  );
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).catch(() => {})
+  );
 });
 
+// تنظيف أي كاش قديم والسيطرة على الصفحات المفتوحة فوراً
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
+// استراتيجية الشبكة أولاً: جلب أحدث نسخة دائماً عند توفر الإنترنت، والرجوع للكاش عند انقطاعه
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith('http') || event.request.url.includes('firebaseio.com')) return;
-
+  if (event.request.method !== 'GET') return;
   event.respondWith(
     fetch(event.request)
-      .then(networkRes => {
-        const resClone = networkRes.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
-        return networkRes;
+      .then(networkResponse => {
+        const resClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone)).catch(() => {});
+        return networkResponse;
       })
-      .catch(() => caches.match(event.request).then(r => r || new Response('', { status: 503 })))
+      .catch(() => caches.match(event.request))
   );
 });
