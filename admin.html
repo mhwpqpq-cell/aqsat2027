@@ -2962,6 +2962,66 @@ document.addEventListener('click', (e) => {
         }
         origDoPrintForDebtFix(fixedHtml, size);
     };
+// ==========================================
+// زر الاستعادة السحابية الفورية + حماية السحابة من الكتابة الفارغة
+// ==========================================
+const origPushFullSystem = pushFullSystemToCloud;
+pushFullSystemToCloud = function() {
+    // منع رفع بيانات فارغة فوق السحابة إذا كان الجهاز جديداً أو مفرمتاً
+    const isEmptyLocal = S.customers.length === 0 && S.contracts.length === 0 && S.sales.length === 0 && S.items.length === 0 && S.capital === 0;
+    if (isEmptyLocal && lastCloudTimestamp === 0) return;
+    origPushFullSystem();
+};
+
+function restoreFromCloudNow() {
+    if (!navigator.onLine) {
+        toast('⚠️ لا يوجد اتصال بالإنترنت حالياً');
+        return;
+    }
+    dlg('☁️ هل تريد استعادة كافة البيانات (الزبائن، الأقساط، الصندوق، المخزن) من السحابة الآن؟ سيتم استبدال البيانات الحالية.', false, () => {
+        toast('⏳ جاري جلب البيانات من السحابة...');
+        fetch(`${FIREBASE_DB_URL}/private_sync_IQ_AKS_1219942.json?t=${Date.now()}`)
+            .then(res => res.json())
+            .then(remote => {
+                if (!remote || !remote.data) {
+                    toast('⚠️ لا توجد نسخة محفوظة في السحابة حتى الآن');
+                    return;
+                }
+                isPullingFromCloud = true;
+                lastCloudTimestamp = Number(remote.updatedAt || Date.now());
+                localStorage.setItem('aksat_last_sync_ts', String(lastCloudTimestamp));
+                S = mig(Object.assign(def(), remote.data));
+                localStorage.setItem(K, JSON.stringify(S));
+                lastLocalSnapshot = JSON.stringify(S);
+                render();
+                toast('✅ تم استعادة جميع البيانات من السحابة بنجاح!');
+                setTimeout(() => { isPullingFromCloud = false; }, 1000);
+            })
+            .catch(() => toast('❌ حدث خطأ أثناء الاتصال بالسحابة'));
+    });
+}
+
+// حقن زر الاستعادة السحابية ومؤشر آخر مزامنة داخل تبويب "الأمان والنسخ"
+const origVSetForCloud = vSet;
+vSet = function() {
+    let html = origVSetForCloud();
+    const lastSyncText = lastCloudTimestamp > 0
+        ? new Date(lastCloudTimestamp).toLocaleString('ar-IQ')
+        : 'لم تتم المزامنة بعد';
+
+    const cloudRestoreBlock = `
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
+            <div style="font-size: 12px; color: #0f766e; margin-bottom: 8px;">
+                ☁️ <b>المزامنة السحابية التلقائية نشطة</b> — آخر تحديث سحابي: <span dir="ltr">${lastSyncText}</span>
+            </div>
+            <button type="button" class="btn g" style="width: 100%; padding: 10px; font-weight: bold;" onclick="restoreFromCloudNow()">
+                ☁️ استعادة كافة البيانات من السحابة (عند تغيير أو فرمتة الهاتف)
+            </button>
+        </div>
+    `;
+    return html.replace('تصفير جميع البيانات</button></div></div>', 'تصفير جميع البيانات</button></div>' + cloudRestoreBlock + '</div>');
+};
+
 </script>
 <style>
 @media (max-width: 850px) {
