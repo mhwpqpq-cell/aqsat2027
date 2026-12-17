@@ -3032,6 +3032,28 @@ saveSet = function(f) {
     origSaveSetForTitle(f);
     updateTabTitle();
 };
+// ==========================================
+// مزامنة كلمات المرور والمستخدمين من السحابة عند فتح شاشة الدخول
+// ==========================================
+function syncUsersFromCloudOnLogin() {
+    if (!navigator.onLine) return;
+    fetch(`${FIREBASE_DB_URL}/private_sync_IQ_AKS_1219942.json?t=${Date.now()}`)
+        .then(res => res.json())
+        .then(remote => {
+            if (remote && remote.data && Array.isArray(remote.data.users) && remote.data.users.length > 0) {
+                S.users = remote.data.users;
+                if (remote.data.shop) S.shop = remote.data.shop;
+                localStorage.setItem(K, JSON.stringify(S));
+                if (typeof updateTabTitle === 'function') updateTabTitle();
+                if (typeof renderLoginUsers === 'function') renderLoginUsers();
+                else if (document.getElementById('loginScreen') && document.getElementById('loginScreen').style.display !== 'none') {
+                    render();
+                }
+            }
+        })
+        .catch(() => {});
+}
+syncUsersFromCloudOnLogin();
 
 </script>
 <style>
