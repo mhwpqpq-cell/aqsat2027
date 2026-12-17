@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام الأقساط والمبيعات</title>
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--pr:#0f766e;--pr2:#14b8a6;--rd:#dc2626;--or:#d97706;--gr:#16a34a;--bd:#e2e8f0}
 *{box-sizing:border-box;margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif}
@@ -3020,6 +3021,16 @@ vSet = function() {
         </div>
     `;
     return html.replace('تصفير جميع البيانات</button></div></div>', 'تصفير جميع البيانات</button></div>' + cloudRestoreBlock + '</div>');
+};
+// تحديث اسم التبويب في المتصفح ليطابق اسم المحل تلقائياً
+function updateTabTitle() {
+    document.title = (S.shop && S.shop !== 'اسم المحل') ? S.shop : 'نظام الأقساط والمبيعات';
+}
+updateTabTitle();
+const origSaveSetForTitle = saveSet;
+saveSet = function(f) {
+    origSaveSetForTitle(f);
+    updateTabTitle();
 };
 
 </script>
