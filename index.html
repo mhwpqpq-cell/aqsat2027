@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف حساب الزبون المباشر</title>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 15px; }
+        .container { max-width: 550px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 15px; }
+        .shop-name { font-size: 20px; font-weight: bold; color: #0f766e; margin: 0; }
+        .cust-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 15px; font-size: 14px; line-height: 1.7; }
+        .total-box { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; text-align: center; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: bold; margin-bottom: 15px; }
+        .total-box.paid { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+        .contract-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .contract-title { font-weight: bold; font-size: 15px; color: #0f172a; margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .badge { background: #0f766e; color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 11px; }
+        .details { font-size: 13px; color: #475569; line-height: 1.7; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+        th, td { border-bottom: 1px solid #e2e8f0; padding: 6px; text-align: center; }
+        th { background: #f1f5f9; }
+        .footer { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <div style="text-align:center; padding:30px; color:#64748b;">جاري تحميل بيانات الحساب...</div>
+    </div>
+
+    <script>
+        const DB_URL = "https://my-data-f37fa-default-rtdb.firebaseio.com";
+        const params = new URLSearchParams(window.location.search);
+        const custId = params.get('id');
+        const fmt = n => Number(n || 0).toLocaleString('en-US') + ' د.ع';
+
+        if (!custId) {
+            document.getElementById('app').innerHTML = '<div style="text-align:center; padding:30px; color:#b91c1c; font-weight:bold;">⚠️ رابط غير صالح، يرجى مسح الباركود الموجود في وصلك.</div>';
+        } else {
+            fetch(`${DB_URL}/customers/${encodeURIComponent(custId)}.json?t=${Date.now()}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data) {
+                        document.getElementById('app').innerHTML = '<div style="text-align:center; padding:30px; color:#b91c1c; font-weight:bold;">لم يتم العثور على بيانات لهذا الحساب.</div>';
+                        return;
+                    }
+
+                    const contractsHtml = (data.contracts || []).map(c => {
+                        const paymentsRows = (c.payments && c.payments.length > 0)
+                            ? `<table><thead><tr><th>ت</th><th>تاريخ الدفعة</th><th>المبلغ</th></tr></thead><tbody>` +
+                              c.payments.map((p, i) => `<tr><td>${i + 1}</td><td>${p.date}</td><td><b>${fmt(p.amount)}</b></td></tr>`).join('') +
+                              `</tbody></table>`
+                            : `<div style="font-size:12px; color:#94a3b8; margin-top:5px;">لا توجد دفعات مسجلة بعد</div>`;
+
+                        return `
+                            <div class="contract-card">
+                                <div class="contract-title">
+                                    <span>🛍️ ${c.item}</span>
+                                    <span class="badge">${c.type}</span>
+                                </div>
+                                <div class="details">
+                                    <div>السعر الكلي: <b>${fmt(c.price)}</b> | المقدمة: <b>${fmt(c.down)}</b></div>
+                                    ${c.monthly ? `<div>القسط الشهري: <b>${fmt(c.monthly)}</b></div>` : ''}
+                                    <div>إجمالي المسدد: <b style="color:#15803d;">${fmt(c.collected)}</b> | المتبقي: <b style="color:#b91c1c;">${fmt(c.remain)}</b></div>
+                                </div>
+                                ${paymentsRows}
+                            </div>
+                        `;
+                    }).join('');
+
+                    document.getElementById('app').innerHTML = `
+                        <div class="header">
+                            <h1 class="shop-name">${data.shop || 'كشف الحساب'}</h1>
+                            <div style="font-size:12px; color:#64748b; margin-top:4px;">متابعة الحساب والأقساط أونلاين</div>
+                        </div>
+                        <div class="cust-box">
+                            <div>👤 <b>الاسم:</b> ${data.name}</div>
+                            ${data.phone ? `<div>📞 <b>الهاتف:</b> ${data.phone}</div>` : ''}
+                        </div>
+                        <div class="total-box ${data.totalRemain <= 0 ? 'paid' : ''}">
+                            ${data.totalRemain <= 0 ? '✅ الحساب مسدد بالكامل (0 د.ع)' : `إجمالي المتبقي بذمتك: ${fmt(data.totalRemain)}`}
+                        </div>
+                        ${contractsHtml || '<div style="text-align:center; color:#64748b;">لا توجد عقود مسجلة حالياً</div>'}
+                        <div class="footer">آخر تحديث: ${data.updatedAt || ''}</div>
+                    `;
+                })
+                .catch(() => {
+                    document.getElementById('app').innerHTML = '<div style="text-align:center; padding:30px; color:#b91c1c;">تعذر الاتصال بالإنترنت، يرجى المحاولة مرة أخرى.</div>';
+                });
+        }
+    </script>
+</body>
+</html>
