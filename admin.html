@@ -1966,6 +1966,42 @@ tryPrint = function() {
         
         }
     </style></head><body>${content}
+
+    <script>
+        window.onload = function() {
+            if (!${is80}) {
+                // البحث عن جدول الأقساط؛ إذا زاد عن 12 شهراً نقسمه لعمودين متجاورين ليبقى الخط كبيراً
+                const tables = Array.from(document.querySelectorAll('table'));
+                const schedTbl = tables.find(t => t.textContent.includes('الاستحقاق') && t.textContent.includes('المتبقي'));
+                if (schedTbl) {
+                    const rows = Array.from(schedTbl.querySelectorAll('tr'));
+                    const header = rows[0];
+                    const dataRows = rows.slice(1);
+                    if (dataRows.length > 12) {
+                        const mid = Math.ceil(dataRows.length / 2);
+                        const tbl1 = document.createElement('table');
+                        const tbl2 = document.createElement('table');
+                        tbl1.appendChild(header.cloneNode(true));
+                        tbl2.appendChild(header.cloneNode(true));
+                        dataRows.slice(0, mid).forEach(r => tbl1.appendChild(r));
+                        dataRows.slice(mid).forEach(r => tbl2.appendChild(r));
+
+                        const wrap = document.createElement('div');
+                        wrap.className = 'split-tables';
+                        wrap.appendChild(tbl1);
+                        wrap.appendChild(tbl2);
+                        schedTbl.parentNode.replaceChild(wrap, schedTbl);
+                    }
+                }
+            }
+            setTimeout(function() {
+                try { window.focus(); window.print(); } catch(e) { alert('يرجى فتح الملف في متصفح Chrome للطباعة'); }
+            }, 350);
+        };
+
+    <\/script></body></html>`);
+    doc.close();
+};
 // المزامنة الحية الشاملة المؤمّنة بين الهاتف والحاسوب
 let isPullingFromCloud = false;
 let lastCloudTimestamp = Number(localStorage.getItem('aksat_last_sync_ts') || 0);
@@ -2023,40 +2059,7 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-    <script>
-        window.onload = function() {
-            if (!${is80}) {
-                // البحث عن جدول الأقساط؛ إذا زاد عن 12 شهراً نقسمه لعمودين متجاورين ليبقى الخط كبيراً
-                const tables = Array.from(document.querySelectorAll('table'));
-                const schedTbl = tables.find(t => t.textContent.includes('الاستحقاق') && t.textContent.includes('المتبقي'));
-                if (schedTbl) {
-                    const rows = Array.from(schedTbl.querySelectorAll('tr'));
-                    const header = rows[0];
-                    const dataRows = rows.slice(1);
-                    if (dataRows.length > 12) {
-                        const mid = Math.ceil(dataRows.length / 2);
-                        const tbl1 = document.createElement('table');
-                        const tbl2 = document.createElement('table');
-                        tbl1.appendChild(header.cloneNode(true));
-                        tbl2.appendChild(header.cloneNode(true));
-                        dataRows.slice(0, mid).forEach(r => tbl1.appendChild(r));
-                        dataRows.slice(mid).forEach(r => tbl2.appendChild(r));
 
-                        const wrap = document.createElement('div');
-                        wrap.className = 'split-tables';
-                        wrap.appendChild(tbl1);
-                        wrap.appendChild(tbl2);
-                        schedTbl.parentNode.replaceChild(wrap, schedTbl);
-                    }
-                }
-            }
-            setTimeout(function() {
-                try { window.focus(); window.print(); } catch(e) { alert('يرجى فتح الملف في متصفح Chrome للطباعة'); }
-            }, 350);
-        };
-    <\/script></body></html>`);
-    doc.close();
-};
 // ==========================================
 // إظهار نافذة (طباعة وصل / تعديل / إغلاق) فور إتمام البيع بالقسط
 // ==========================================
