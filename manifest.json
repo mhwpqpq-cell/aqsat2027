@@ -8,10 +8,9 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='512' height='512' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f766e'/><text x='256' y='285' font-family='Tahoma,Arial' font-size='140' font-weight='bold' fill='white' text-anchor='middle'>أقساط</text></svg>",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
-}
